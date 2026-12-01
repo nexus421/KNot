@@ -3,19 +3,24 @@ name: Release
 # Runs when a release is published on GitHub. The tag must match the version in build.gradle.kts (tag v1.2.0 needs
 # version = "1.2.0"), otherwise the run fails and attaches nothing. Then it runs all tests, builds knot.jar, checks
 # it and attaches it together with its SHA-256 sum.
+#
+# Two jobs, so the Gradle build and its dependencies never run with a token that may write to the repository. Only
+# the attach job, which runs no project code, gets write access.
 on:
   release:
     types: [published]
 
-# Attaching files to the release needs write access to the repository contents
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  jar:
+  build:
     runs-on: ubuntu-latest
     steps:
+      # The token is not stored in .git/config, so the build cannot reach it
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Check that the tag matches the version
         run: |
@@ -38,10 +43,27 @@ jobs:
       - name: Check SLF4J provider in the fat JAR
         run: test "$(unzip -p build/libs/knot.jar META-INF/services/org.slf4j.spi.SLF4JServiceProvider)" = "bayern.kickner.klogger.slf4j.KloggerServiceProvider"
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: knot-jar
+          path: build/libs/knot.jar
+          if-no-files-found: error
+          retention-days: 1
+
+  attach:
+    needs: build
+    runs-on: ubuntu-latest
+    # Attaching files to the release needs write access to the repository contents
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: knot-jar
+
       - name: Attach knot.jar and its checksum to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd build/libs
           sha256sum knot.jar > knot.jar.sha256
           gh release upload "$GITHUB_REF_NAME" knot.jar knot.jar.sha256 --clobber --repo "$GITHUB_REPOSITORY"
