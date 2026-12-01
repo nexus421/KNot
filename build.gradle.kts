@@ -1,7 +1,7 @@
 plugins {
     kotlin("jvm") version "2.4.21"
     kotlin("plugin.serialization") version "2.4.21"
-    id("io.ktor.plugin") version "3.6.1"
+    id("io.ktor.plugin") version "3.6.2"
 }
 
 group = "bayern.kickner"
@@ -22,7 +22,7 @@ dependencies {
     implementation("io.ktor:ktor-server-core")
     implementation("io.ktor:ktor-server-cio")
     implementation("io.ktor:ktor-server-body-limit")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     implementation("jakarta.mail:jakarta.mail-api:2.1.5")
     runtimeOnly("org.eclipse.angus:angus-mail:2.0.5")
@@ -85,7 +85,7 @@ abstract class GenerateBuildConfig : DefaultTask() {
     }
 }
 
-val generateBuildConfig by tasks.registering(GenerateBuildConfig::class) {
+val generateBuildConfig = tasks.register<GenerateBuildConfig>("generateBuildConfig") {
     version.set(project.version.toString())
     outputDir.set(layout.buildDirectory.dir("generated/buildConfig/kotlin"))
 }
