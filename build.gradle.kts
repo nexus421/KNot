@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "bayern.kickner"
-version = "1.1.1"
+version = "1.1.2"
 
 repositories {
     mavenCentral()
