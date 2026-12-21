@@ -76,4 +76,4 @@ me.
 
 ## License
 
-[MIT](LICENSE), Copyright (c) 2026 nexus421.
+[MIT](LICENSE), Copyright (c) 2026 Marvin Kickner.
