@@ -82,6 +82,9 @@ KNot does one thing: it turns a webhook into a mail. It is reduced to what that 
 secure and reliable. A feature has to earn its place, because every feature is one more thing to configure and
 maintain.
 
+It exists because I found no tool that only sends a webhook as a mail over SMTP. With KNot the SMTP credentials live
+in one place instead of in every service, and my own projects offer a webhook and need no SMTP at all.
+
 KNot is written with AI. Code, tests and documentation were created with Claude by Anthropic and fully reviewed by
 me.
 
