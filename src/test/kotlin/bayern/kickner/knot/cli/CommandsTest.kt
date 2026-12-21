@@ -6,7 +6,8 @@ import bayern.kickner.knot.noRetryDelays
 import bayern.kickner.knot.testConfig
 import jakarta.mail.Message
 import kotlinx.coroutines.runBlocking
-import kotnexlib.ResultOf
+import bayern.kickner.knot.ResultOf2
+import bayern.kickner.knot.mail.MailFailure
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.test.*
@@ -43,7 +44,7 @@ class CommandsTest {
 
         val result = testMail(transport, "grafana")
 
-        assertIs<ResultOf.Success<Unit>>(result)
+        assertIs<ResultOf2.Success<Unit>>(result)
         val mail = transport.sent.single()
         assertEquals("alerts@example.com", mail.getRecipients(Message.RecipientType.TO).single().toString())
         assertEquals("[Grafana] KNot test mail", mail.subject)
@@ -60,7 +61,7 @@ class CommandsTest {
 
         val result = testMail(transport, "ops")
 
-        assertIs<ResultOf.Success<Unit>>(result)
+        assertIs<ResultOf2.Success<Unit>>(result)
         assertEquals("ops@example.com", transport.sent.single().getRecipients(Message.RecipientType.TO).single().toString())
     }
 
@@ -70,8 +71,7 @@ class CommandsTest {
 
         val result = testMail(transport, "nope")
 
-        assertIs<ResultOf.Failure>(result)
-        val message = result.message.orEmpty()
+        val message = assertIs<ResultOf2.Failure<MailFailure>>(result).value.message
         assertContains(message, "'nope'")
         assertContains(message, "grafana")
         assertContains(message, "ops")
@@ -84,7 +84,6 @@ class CommandsTest {
 
         val result = testMail(transport, "grafana")
 
-        assertIs<ResultOf.Failure>(result)
-        assertContains(result.message.orEmpty(), "grafana")
+        assertContains(assertIs<ResultOf2.Failure<MailFailure>>(result).value.message, "grafana")
     }
 }

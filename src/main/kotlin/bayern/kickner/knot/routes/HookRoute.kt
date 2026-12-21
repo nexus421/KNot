@@ -16,7 +16,7 @@ import io.ktor.server.routing.*
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotnexlib.ResultOf
+import bayern.kickner.knot.ResultOf2
 
 private const val TAG = "HookRoute"
 private const val API_KEY_HEADER = "X-API-Key"
@@ -103,12 +103,12 @@ fun Route.hookRoute(
         if (payload.body.isNullOrBlank()) return@post call.respond(HttpStatusCode.BadRequest, "Field 'body' must not be empty")
 
         when (mailSender.send(target, target.compose(payload.subject, payload.body))) {
-            is ResultOf.Success -> {
+            is ResultOf2.Success -> {
                 staticLog(KLogger.Level.INFO, TAG) { "Mail sent for target '${target.name}'" }
                 call.respond(HttpStatusCode.OK, "ok")
             }
 
-            is ResultOf.Failure -> call.respond(HttpStatusCode.BadGateway, "Mail delivery failed")
+            is ResultOf2.Failure -> call.respond(HttpStatusCode.BadGateway, "Mail delivery failed")
         }
     }
 }

@@ -1,7 +1,7 @@
 plugins {
-    kotlin("jvm") version "2.4.21"
-    kotlin("plugin.serialization") version "2.4.21"
-    id("io.ktor.plugin") version "3.6.2"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
+    id("io.ktor.plugin") version "3.6.3"
 }
 
 group = "bayern.kickner"
@@ -17,7 +17,6 @@ repositories {
 
 dependencies {
     implementation("bayern.kickner:Klogger:0.5.0")
-    implementation("bayern.kickner:KotNexLib:4.4.1")
 
     implementation("io.ktor:ktor-server-core")
     implementation("io.ktor:ktor-server-cio")

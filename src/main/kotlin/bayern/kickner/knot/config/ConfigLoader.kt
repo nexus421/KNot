@@ -2,7 +2,7 @@ package bayern.kickner.knot.config
 
 import jakarta.mail.internet.InternetAddress
 import kotlinx.serialization.json.Json
-import kotnexlib.ResultOf2
+import bayern.kickner.knot.ResultOf2
 import java.io.File
 
 /** Shorter keys are trivially brute-forced. The key is the only authentication KNot has. */

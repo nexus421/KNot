@@ -2,12 +2,13 @@ package bayern.kickner.knot.cli
 
 import bayern.kickner.klogger.KLogger
 import bayern.kickner.klogger.staticLog
+import bayern.kickner.knot.ResultOf2
 import bayern.kickner.knot.config.AppConfig
+import bayern.kickner.knot.mail.MailFailure
 import bayern.kickner.knot.mail.MailSender
 import bayern.kickner.knot.mail.compose
 import bayern.kickner.knot.notify.localHostname
 import bayern.kickner.knot.notify.timestampFormat
-import kotnexlib.ResultOf
 import java.security.SecureRandom
 import java.time.ZonedDateTime
 import java.util.Base64
@@ -42,16 +43,16 @@ suspend fun sendTestMail(
     version: String,
     hostname: String = localHostname(),
     now: () -> ZonedDateTime = { ZonedDateTime.now() }
-): ResultOf<Unit> {
+): ResultOf2<Unit, MailFailure> {
     val target = config.allTargets.firstOrNull { it.name == targetName }
     if (target == null) {
         val message = "Unknown target '$targetName'. Configured targets: ${config.allTargets.joinToString { it.name }}"
         staticLog(KLogger.Level.ERROR, TAG) { message }
-        return ResultOf.Failure(message)
+        return ResultOf2.Failure(MailFailure(message))
     }
 
     val body = "Test mail for target '${target.name}' from KNot $version.\nHost: $hostname\nTime: ${now().format(timestampFormat)}"
     // MailSender logs a failed delivery itself
     return mailSender.send(target, target.compose("KNot test mail", body))
-        .also { if (it is ResultOf.Success) staticLog(KLogger.Level.INFO, TAG) { "Test mail sent for target '${target.name}' to ${target.to}" } }
+        .also { if (it is ResultOf2.Success) staticLog(KLogger.Level.INFO, TAG) { "Test mail sent for target '${target.name}' to ${target.to}" } }
 }

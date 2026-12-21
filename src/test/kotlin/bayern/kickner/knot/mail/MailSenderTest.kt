@@ -9,7 +9,8 @@ import jakarta.mail.AuthenticationFailedException
 import jakarta.mail.Message
 import jakarta.mail.Session
 import kotlinx.coroutines.runBlocking
-import kotnexlib.ResultOf
+import bayern.kickner.knot.ResultOf2
+import bayern.kickner.knot.mail.MailFailure
 import java.util.*
 import kotlin.test.*
 
@@ -76,7 +77,7 @@ class MailSenderTest {
 
         val result = MailSender(transport, noRetryDelays).send(target, MailContent("s", "b"))
 
-        assertIs<ResultOf.Success<Unit>>(result)
+        assertIs<ResultOf2.Success<Unit>>(result)
         assertEquals(1, transport.calls)
         assertEquals("relay.example.com", transport.sent.single().session.getProperty("mail.smtp.host"))
         assertEquals("s", transport.sent.single().subject)
@@ -88,7 +89,7 @@ class MailSenderTest {
 
         val result = MailSender(transport, noRetryDelays).send(testTarget(), MailContent("s", "b"))
 
-        assertIs<ResultOf.Success<Unit>>(result)
+        assertIs<ResultOf2.Success<Unit>>(result)
         assertEquals(3, transport.calls)
     }
 
@@ -98,10 +99,10 @@ class MailSenderTest {
 
         val result = MailSender(transport, noRetryDelays).send(testTarget(name = "grafana"), MailContent("s", "b"))
 
-        val failure = assertIs<ResultOf.Failure>(result)
+        val failure = assertIs<ResultOf2.Failure<MailFailure>>(result).value
         assertEquals(1, transport.calls)
-        assertContains(failure.message.orEmpty(), "grafana")
-        assertSame(transport.lastError, failure.throwable)
+        assertContains(failure.message, "grafana")
+        assertSame(transport.lastError, failure.cause)
     }
 
     @Test
@@ -110,11 +111,11 @@ class MailSenderTest {
 
         val result = MailSender(transport, noRetryDelays).send(testTarget(name = "grafana"), MailContent("s", "b"))
 
-        val failure = assertIs<ResultOf.Failure>(result)
+        val failure = assertIs<ResultOf2.Failure<MailFailure>>(result).value
         assertEquals(3, transport.calls)
-        assertContains(failure.message.orEmpty(), "grafana")
-        assertContains(failure.message.orEmpty(), "3 attempts")
-        assertFalse(failure.message.orEmpty().contains("secret-password"))
-        assertSame(transport.lastError, failure.throwable)
+        assertContains(failure.message, "grafana")
+        assertContains(failure.message, "3 attempts")
+        assertFalse(failure.message.contains("secret-password"))
+        assertSame(transport.lastError, failure.cause)
     }
 }

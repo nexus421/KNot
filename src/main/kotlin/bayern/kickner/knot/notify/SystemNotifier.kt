@@ -7,7 +7,7 @@ import bayern.kickner.knot.mail.MailSender
 import bayern.kickner.knot.mail.compose
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import kotnexlib.ResultOf
+import bayern.kickner.knot.ResultOf2
 import java.net.InetAddress
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -65,8 +65,8 @@ class SystemNotifier(
 
     private suspend fun send(subject: String, body: String) {
         when (mailSender.send(target, target.compose(subject, body))) {
-            is ResultOf.Success -> infoLog { "System mail '$subject' sent via target '${target.name}'" }
-            is ResultOf.Failure -> warnLog { "System mail '$subject' could not be sent, continuing without it" }
+            is ResultOf2.Success -> infoLog { "System mail '$subject' sent via target '${target.name}'" }
+            is ResultOf2.Failure -> warnLog { "System mail '$subject' could not be sent, continuing without it" }
         }
     }
 

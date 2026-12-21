@@ -19,9 +19,6 @@ import io.ktor.server.engine.*
 import io.ktor.server.plugins.bodylimit.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.*
-import kotnexlib.ArgsInterpreter
-import kotnexlib.ResultOf
-import kotnexlib.ResultOf2
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -83,7 +80,6 @@ fun main(args: Array<String>) {
         exitProcess(EXIT_USAGE)
     }
 
-    // ArgsInterpreter only knows `key=value` pairs and `-flags`, a bare word is checked directly
     if (args.contains("key")) {
         // Key on stdout, hint on stderr, so `KEY=$(java -jar knot.jar key)` captures only the key
         System.err.println("Fresh API key for a target's apiKey. Keep it secret:")
@@ -91,8 +87,7 @@ fun main(args: Array<String>) {
         return
     }
 
-    val arguments = ArgsInterpreter(args)
-    val configPath = arguments.getValue("config") ?: "config.json"
+    val configPath = argValue(args, "config") ?: "config.json"
     val config = when (val result = loadConfig(configPath)) {
         is ResultOf2.Success -> result.value
         is ResultOf2.Failure -> {
@@ -107,9 +102,9 @@ fun main(args: Array<String>) {
     }
 
     val mailSender = MailSender()
-    arguments.getValue("test")?.let { targetName ->
+    argValue(args, "test")?.let { targetName ->
         val result = runBlocking { sendTestMail(config, targetName, mailSender, appVersion) }
-        exitProcess(if (result is ResultOf.Success) 0 else 1)
+        exitProcess(if (result is ResultOf2.Success) 0 else 1)
     }
 
     val notifier = if (config.sendSystemMails) SystemNotifier(config.defaultTarget, mailSender, appVersion) else null
@@ -161,6 +156,12 @@ fun Application.knot(config: AppConfig, mailSender: MailSender, rateLimiter: Rat
         healthRoute()
         hookRoute(config, mailSender, rateLimiter, systemNotifier)
     }
+}
+
+/** The value of the first `key=value` argument with [key], `null` without one. */
+private fun argValue(args: Array<String>, key: String): String? = args.firstNotNullOfOrNull { arg ->
+    val parts = arg.split('=', limit = 2)
+    if (parts.first() == key) parts.getOrNull(1) else null
 }
 
 /** True for every argument KNot knows. */

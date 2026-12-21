@@ -1,7 +1,7 @@
 package bayern.kickner.knot.config
 
 import bayern.kickner.knot.cli.generateApiKey
-import kotnexlib.ResultOf2
+import bayern.kickner.knot.ResultOf2
 import java.io.File
 import kotlin.test.*
 
