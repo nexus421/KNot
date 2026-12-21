@@ -44,5 +44,5 @@ class KnotServerTest {
     }
 
     private fun get(port: Int): HttpResponse<String> =
-        HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI("http://127.0.0.1:$port/health")).build(), HttpResponse.BodyHandlers.ofString())
+        HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI("http://127.0.0.1:$port/healthz")).build(), HttpResponse.BodyHandlers.ofString())
 }

@@ -51,6 +51,6 @@ One package per concern under `bayern.kickner.knot`:
 | `mail`         | Mail framing, Jakarta Mail session properties, sending with retries             |
 | `notify`       | System mails (started, stopped, rate limit reached)                             |
 | `ratelimit`    | Fixed-window rate limiter on the monotonic clock                                |
-| `routes`       | `POST /hook` and `GET /health`                                                  |
+| `routes`       | `POST /hook` and `GET /healthz` (`/health` as alias)                            |
 
 [Back to the README](../README.md)

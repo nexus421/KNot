@@ -7,7 +7,7 @@ other argument is rejected.
 
 | Argument        | Default       | Meaning                                                                                                                  |
 |-----------------|---------------|--------------------------------------------------------------------------------------------------------------------------|
-| `config=<path>` | `config.json` | Config file, relative to the working directory                                                                           |
+| `config=<path>` | `config.json` | Config file, relative to the working directory. `config=-` reads it from standard input, as the systemd unit does         |
 | `check`         |               | Load and validate the config, then exit. No mail, no server. Useful before `systemctl restart knot`                      |
 | `key`           |               | Print a fresh API key and exit. Needs no config. Only the key goes to stdout, so `KEY=$(java -jar knot.jar key)` works   |
 | `test=<name>`   |               | Send one test mail through the target `<name>` and exit. The config is validated as on a normal start, and the mail carries the target's prefixes, so those are checked too |
@@ -25,7 +25,7 @@ java -jar knot.jar test=ops config=/path/to/config.json
 | `0`       | `check`: the config is valid. `key`: key printed. `test=`: the test mail was delivered                                                        |
 | `1`       | `test=`: unknown target, or delivery failed after all retries. Server: it could not start, e.g. the port is taken or the address is not assigned yet. systemd retries |
 | `64`      | Unknown command line argument (`EX_USAGE`). systemd does not retry                                                                            |
-| `78`      | The config file is missing or invalid (`EX_CONFIG`). systemd does not retry                                                                   |
+| `78`      | The config is missing or invalid (`EX_CONFIG`). systemd does not retry                                                                        |
 | `143`     | The JVM's exit code after SIGTERM (`systemctl stop`). A clean stop, not a failure                                                             |
 
 ## Config file

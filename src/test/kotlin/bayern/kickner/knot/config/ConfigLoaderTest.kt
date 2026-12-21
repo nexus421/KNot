@@ -1,7 +1,7 @@
 package bayern.kickner.knot.config
 
-import bayern.kickner.knot.cli.generateApiKey
 import bayern.kickner.knot.ResultOf2
+import bayern.kickner.knot.cli.generateApiKey
 import java.io.File
 import kotlin.test.*
 
@@ -160,6 +160,20 @@ class ConfigLoaderTest {
         val printed = config.toString()
         assertFalse(printed.contains("secret-password"), printed)
         assertFalse(printed.contains("ops-key-0123456789"), printed)
+    }
+
+    @Test
+    fun `config=- reads the config from standard input`() {
+        val result = loadConfig(CONFIG_FROM_STDIN, config().byteInputStream())
+
+        assertIs<ResultOf2.Success<AppConfig>>(result)
+    }
+
+    @Test
+    fun `an invalid config on standard input names its source`() {
+        val result = loadConfig(CONFIG_FROM_STDIN, "{}".byteInputStream())
+
+        assertContains(assertIs<ResultOf2.Failure<String>>(result).value, "Config on standard input could not be parsed")
     }
 
     private fun load(json: String): ResultOf2<AppConfig, String> {

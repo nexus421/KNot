@@ -6,6 +6,7 @@ import bayern.kickner.klogger.staticLog
 import bayern.kickner.knot.cli.generateApiKey
 import bayern.kickner.knot.cli.sendTestMail
 import bayern.kickner.knot.config.AppConfig
+import bayern.kickner.knot.config.configSource
 import bayern.kickner.knot.config.loadConfig
 import bayern.kickner.knot.mail.MailSender
 import bayern.kickner.knot.notify.SystemNotifier
@@ -19,7 +20,6 @@ import io.ktor.server.engine.*
 import io.ktor.server.plugins.bodylimit.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.*
-import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.concurrent.thread
@@ -46,7 +46,7 @@ private const val EXIT_START_FAILED = 1
  */
 private const val EXIT_USAGE = 64
 
-private const val USAGE = "Usage: java -jar knot.jar [config=<path>] [check | key | test=<target name>]"
+private const val USAGE = "Usage: java -jar knot.jar [config=<path> | config=-] [check | key | test=<target name>]"
 
 /** Alert texts are short. Anything bigger is a mistake or an attempt to exhaust memory. */
 private const val MAX_BODY_BYTES = 256L * 1024
@@ -58,9 +58,9 @@ internal val appVersion: String =
 val globalScope = CoroutineScope(Dispatchers.Default + SupervisorJob() + CoroutineName("global"))
 
 /**
- * Entry point. Loads the config (`config=<path>`, default `config.json` in the working directory), then serves
- * `/hook` and `/health` until the process is stopped. A config problem ends the process with [EXIT_CONFIG_ERROR],
- * a failed start (e.g. a taken port) with [EXIT_START_FAILED].
+ * Entry point. Loads the config (`config=<path>`, default `config.json` in the working directory, `config=-` reads
+ * standard input), then serves `/hook` and `/healthz` until the process is stopped. A config problem ends the process
+ * with [EXIT_CONFIG_ERROR], a failed start (e.g. a taken port) with [EXIT_START_FAILED].
  *
  * Three arguments run a one-off command instead of the server: `key` prints a fresh API key (no config needed),
  * `check` only loads and validates the config, `test=<target name>` sends a test mail through that target and
@@ -97,7 +97,7 @@ fun main(args: Array<String>) {
     }
 
     if (args.contains("check")) {
-        staticLog(KLogger.Level.INFO, TAG) { "Config file ${File(configPath).absolutePath} is valid" }
+        staticLog(KLogger.Level.INFO, TAG) { "${configSource(configPath)} is valid" }
         return
     }
 

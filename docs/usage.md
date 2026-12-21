@@ -66,6 +66,7 @@ English abbreviations, e.g. `19.09.2026 18:40:12 CEST`.
 
 ## Health check
 
-`GET /health` needs no authentication and answers `200 ok` as long as the process runs. It is meant for monitoring.
+`GET /healthz` needs no authentication and answers `200 ok` as long as the process runs. It is meant for monitoring.
+`GET /health` answers the same, it stays for monitors set up before 1.2.0.
 
 [Back to the README](../README.md)

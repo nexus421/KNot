@@ -18,7 +18,7 @@ private class Run(val exitCode: Int, val stdout: String, val stderr: String)
  * Runs KNot's `main` in a separate JVM, the only way to observe exit codes and the stdout/stderr split.
  * `-Xlog:disable` keeps JVM warnings of the host (e.g. about cgroups) out of stdout.
  */
-private fun knot(vararg args: String, workingDirectory: File): Run {
+private fun knot(vararg args: String, workingDirectory: File, stdin: File? = null): Run {
     val java = File(System.getProperty("java.home"), "bin/java").absolutePath
     val stdout = File.createTempFile("knot-stdout", ".txt").apply { deleteOnExit() }
     val stderr = File.createTempFile("knot-stderr", ".txt").apply { deleteOnExit() }
@@ -26,6 +26,7 @@ private fun knot(vararg args: String, workingDirectory: File): Run {
         .directory(workingDirectory)
         .redirectOutput(stdout)
         .redirectError(stderr)
+        .apply { if (stdin != null) redirectInput(stdin) }
         .start()
     assertTrue(process.waitFor(60, TimeUnit.SECONDS), "KNot did not exit within 60 s")
     return Run(process.exitValue(), stdout.readText(), stderr.readText())
@@ -57,6 +58,17 @@ class MainTest {
 
         assertEquals(0, run.exitCode, run.stderr)
         assertContains(run.stdout + run.stderr, "is valid")
+    }
+
+    @Test
+    fun `check reads the config from standard input with config=-`() {
+        val stdin = File.createTempFile("knot-stdin", ".json").apply { deleteOnExit() }
+        stdin.writeText(config())
+
+        val run = knot("config=-", "check", workingDirectory = emptyDirectory(), stdin = stdin)
+
+        assertEquals(0, run.exitCode, run.stderr)
+        assertContains(run.stdout + run.stderr, "Config on standard input is valid")
     }
 
     @Test

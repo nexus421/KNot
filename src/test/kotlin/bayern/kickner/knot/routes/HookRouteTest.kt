@@ -44,7 +44,17 @@ private fun ApplicationTestBuilder.knotApp(
 class HookRouteTest {
 
     @Test
-    fun `health answers without authentication`() = testApplication {
+    fun `healthz answers without authentication`() = testApplication {
+        knotApp()
+
+        val response = client.get("/healthz")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("ok", response.bodyAsText())
+    }
+
+    @Test
+    fun `health stays as an alias for existing monitors`() = testApplication {
         knotApp()
 
         val response = client.get("/health")

@@ -4,12 +4,16 @@ import jakarta.mail.internet.InternetAddress
 import kotlinx.serialization.json.Json
 import bayern.kickner.knot.ResultOf2
 import java.io.File
+import java.io.InputStream
 
 /** Shorter keys are trivially brute-forced. The key is the only authentication KNot has. */
 private const val MIN_API_KEY_LENGTH = 16
 
+/** The `config=` value that reads the config from standard input, where systemd's `StandardInput=file:` puts it. */
+const val CONFIG_FROM_STDIN = "-"
+
 /**
- * Loads and validates the configuration file at [path].
+ * Loads and validates the configuration file at [path], or reads it from [stdin] when [path] is [CONFIG_FROM_STDIN].
  *
  * Unknown keys are errors, so a typo cannot silently fall back to a default. Every validation issue is
  * collected into one message, so a broken config needs only one restart to fix.
@@ -18,20 +22,26 @@ private const val MIN_API_KEY_LENGTH = 16
  * parser's message, which names the position and at most the offending token, never the whole document. A secret
  * in a wrongly typed field (a boolean, an enum, a key name) can still show up as that token.
  */
-fun loadConfig(path: String): ResultOf2<AppConfig, String> {
+fun loadConfig(path: String, stdin: InputStream = System.`in`): ResultOf2<AppConfig, String> {
+    val fromStdin = path == CONFIG_FROM_STDIN
     val file = File(path)
-    if (file.exists().not()) return ResultOf2.Failure("Config file not found: ${file.absolutePath}")
+    if (fromStdin.not() && file.exists().not()) return ResultOf2.Failure("Config file not found: ${file.absolutePath}")
+    val source = configSource(path)
 
-    val text = runCatching { file.readText() }
-        .getOrElse { return ResultOf2.Failure("Config file ${file.absolutePath} could not be read: ${it.message}") }
+    val text = runCatching { if (fromStdin) stdin.readBytes().decodeToString() else file.readText() }
+        .getOrElse { return ResultOf2.Failure("$source could not be read: ${it.message}") }
     val config = runCatching { Json.decodeFromString<AppConfig>(text) }
-        .getOrElse { return ResultOf2.Failure("Config file ${file.absolutePath} could not be parsed: ${sanitize(it.message)}") }
+        .getOrElse { return ResultOf2.Failure("$source could not be parsed: ${sanitize(it.message)}") }
 
     val issues = validate(config)
-    if (issues.isNotEmpty()) return ResultOf2.Failure("Config file ${file.absolutePath} is invalid:\n" + issues.joinToString("\n") { "- $it" })
+    if (issues.isNotEmpty()) return ResultOf2.Failure("$source is invalid:\n" + issues.joinToString("\n") { "- $it" })
 
     return ResultOf2.Success(config)
 }
+
+/** Names where the config of [path] comes from, for log lines: `Config file /etc/...` or `Config on standard input`. */
+fun configSource(path: String): String =
+    if (path == CONFIG_FROM_STDIN) "Config on standard input" else "Config file ${File(path).absolutePath}"
 
 /**
  * Keeps only the first line of a kotlinx.serialization message: the following lines are either a developer

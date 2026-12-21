@@ -65,7 +65,8 @@ a DoS.
 
 ## Config file
 
-The config file holds every secret KNot has. Keep it at `0600`, owned by the service user, see
-[Deployment](deployment.md#systemd). It is never versioned, `.gitignore` excludes `config.json`.
+The config file holds every secret KNot has. With the systemd unit it stays root's own file at `0600` in
+`/etc/knot`: systemd opens it and hands it to KNot on standard input, KNot itself cannot read the file, see
+[Deployment](deployment.md#install-with-systemd). It is never versioned, `.gitignore` excludes `config.json`.
 
 [Back to the README](../README.md)

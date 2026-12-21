@@ -1,37 +1,82 @@
 # Deployment
 
-Take `knot.jar` from a [GitHub release](https://github.com/nexus421/KNot/releases) (check it with
-`sha256sum -c knot.jar.sha256`) or build it with `./gradlew buildFatJar` (then it is `build/libs/knot.jar`). It needs Java 25 or newer, Amazon Corretto is
-recommended. Write `config.json` from [config.example.json](../config.example.json).
+KNot runs as a systemd service behind a reverse proxy that does TLS. It writes no files and keeps nothing between
+starts.
 
-## systemd
+## Install with systemd
 
-[knot.service](../knot.service) is an example unit for `/etc/systemd/system/knot.service`. It runs KNot as the
-unprivileged user `knot` from `/home/knot`, where it finds `config.json`, and starts it through `/home/knot/run.sh`:
+A server needs no clone. `master` is always the latest release, so this gets `knot.jar` with its SHA-256 sum, the
+unit and the example config of the same version:
 
 ```bash
-useradd --create-home --shell /usr/sbin/nologin knot
-install -o knot -g knot -m 0600 config.json /home/knot/config.json
-install -o knot -g knot -m 0644 knot.jar /home/knot/knot.jar
-printf '#!/bin/sh\nexec java -jar /home/knot/knot.jar\n' > /home/knot/run.sh
-chmod 0755 /home/knot/run.sh
-install -m 0644 knot.service /etc/systemd/system/knot.service
-systemctl daemon-reload
-systemctl enable --now knot
+cd "$(mktemp -d)"
+curl -fL --remote-name-all https://github.com/nexus421/KNot/releases/latest/download/knot.jar{,.sha256} \
+  https://raw.githubusercontent.com/nexus421/KNot/master/{knot.service,config.example.json}
+sha256sum -c knot.jar.sha256
 ```
 
-`config.json` holds SMTP passwords and API keys. Keep it at `0600` and owned by the service user, so other local
-users cannot read it. Check it with `java -jar knot.jar check` before every `systemctl restart knot`.
+For a fixed version replace `latest/download` with `download/v1.2.0` and `master` with `v1.2.0`. Or build the JAR
+with `./gradlew buildFatJar` (`build/libs/knot.jar`). It needs Java 25 or newer, Amazon Corretto is recommended.
+Then install, fill in recipients, SMTP accounts and an API key per target (`java -jar knot.jar key`), check and
+start:
+
+```bash
+sudo install -Dm 0644 knot.jar /opt/knot/knot.jar
+sudo install -Dm 0600 config.example.json /etc/knot/config.json
+sudoedit /etc/knot/config.json
+sudo java -jar /opt/knot/knot.jar config=/etc/knot/config.json check
+sudo install -Dm 0644 knot.service /etc/systemd/system/knot.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now knot
+```
+
+The unit runs KNot as a user that exists only while it runs (`DynamicUser=yes`), with the whole system read-only.
+`/etc/knot/config.json` stays root's own file: systemd opens it and hands it to KNot on standard input
+(`config=-`), KNot never reads the file itself. Unlike `LoadCredential` this mounts nothing, so it also works in an
+unprivileged container.
+
+Check the config before every restart:
+
+```bash
+sudo java -jar /opt/knot/knot.jar config=/etc/knot/config.json check
+```
+
+To update, replace `/opt/knot/knot.jar` and run `sudo systemctl restart knot`.
 
 systemd restarts KNot after a failed start (exit code `1`), at most 5 times in 5 minutes, because every attempt sends
 a started and a stopped mail. It does not restart after a wrong command line (`64`) or a rejected config (`78`), a
 restart cannot fix either. See [Configuration](configuration.md#command-line) for all exit codes.
 
+## Moving from the setup before 1.2.0
+
+Before 1.2.0 KNot ran as the user `knot` from `/home/knot`, started through `run.sh`. That setup keeps working with
+every newer JAR. To move to the unit above, with the new `knot.jar`, `knot.service` and the old config:
+
+```bash
+sudo systemctl stop knot
+sudo install -Dm 0600 /home/knot/config.json /etc/knot/config.json
+sudo install -Dm 0644 knot.jar /opt/knot/knot.jar
+sudo install -Dm 0644 knot.service /etc/systemd/system/knot.service
+sudo systemctl daemon-reload
+sudo systemctl start knot
+systemctl status knot
+```
+
+As long as the user `knot` exists, systemd runs the unit as that user instead of a dynamic one. Once KNot runs and
+delivers mails, remove the old user and its home with the old copies of config, JAR and `run.sh`:
+
+```bash
+sudo systemctl stop knot
+sudo userdel -r knot
+sudo systemctl start knot
+```
+
 ## Reverse proxy
 
-KNot speaks plain HTTP and leaves TLS to a reverse proxy such as Caddy or Zoraxy. Keep `listenHost` at `127.0.0.1`
-when the proxy runs on the same machine. If it runs elsewhere, bind to the address the proxy reaches and allow the
-port only from the proxy, because the hop between them carries API keys and mail content in plaintext.
+KNot speaks plain HTTP and leaves TLS to a reverse proxy such as [Kovexy](https://github.com/nexus421/Kovexy), Caddy
+or Zoraxy. Keep `listenHost` at `127.0.0.1` when the proxy runs on the same machine. If it runs elsewhere, bind to
+the address the proxy reaches and allow the port only from the proxy, because the hop between them carries API keys
+and mail content in plaintext.
 
 - Let the proxy set or append `X-Forwarded-For`. KNot logs its last entry as the client address of rejected
   requests, see [Security](security.md#logging).
